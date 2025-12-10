@@ -1,0 +1,91 @@
+services:
+  catalogue:
+    build: 
+    context: ./catalogue
+    dockerfile: dockerfile
+    image: catalogue:v1
+    container_name: catalogue
+    depends_on:
+      - mongodb
+  mongodb:
+    build: ./mongodb
+    image: mongodb:v1
+    container_name: mongodb
+    volumes:
+      - mongodb: /data/db
+  redis:
+    build:
+    image: redis:v1
+    container_name: redis
+    volumes:
+      - redis: /data
+    
+  mysql:
+    build: ./mysql
+    image: mysql:v1
+    container_name: mysql:v1
+    volumes:
+      - mysql: /var/lib/mysql
+
+  rabbitmq:
+    build:
+    image: rabbitmq:v1
+    container_name: rabbitmq:v1
+    volumes:
+      - rabbitmq: /var/lib/rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: roboshop
+      RABBITMQ_DEFAULT_PASS: roboshop123
+
+  user:
+    build: ./user
+    image: user:v1
+    container_name: user
+    depends_on:
+      - redis
+      - mongodb
+  cart:
+    build: ./cart
+    image: cart:v1
+    container_name: cart
+    depends_on:
+      - redis
+      - catalogue
+  shipping:
+    build: ./shipping
+    image: shipping:v1
+    container_name: shipping
+    depends_on: 
+      - mysql
+      - cart
+  payment:
+    build: ./payment
+    image: payment:v1
+    container_name: payment
+    depends_on:
+      - rabbitmq
+      - cart
+      - user
+  frontend:
+    build: ./frontend
+    image: frontend:v1
+    container_name: frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - catalogue
+      - user
+      - cart
+      - shipping
+      - payment
+networks:
+  default: 
+    driver: bridge
+    name: roboshop
+    external: false # true if you have created network manually using docker network command
+# docker volumes create nginx. /var/lib/docker/volumes/
+volumes:
+  mongodb:
+  redis:
+  mysql:
+  rabbitmq:
